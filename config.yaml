@@ -5,7 +5,8 @@
 # ============================================================
 
 camera:
-  device: test
+  device: picam         # 'picam' = Pi Camera (libcamera/picamera2);
+                        # 'usb:N' = USB webcam /dev/videoN; 'test' = synthetic demo feed
   # Native sensor resolution (IMX219 full FOV = 1640x1232, 4:3).
   # Using a smaller window (e.g. 640x480) makes libcamera CROP into the
   # sensor instead of scaling the full frame -> the live view looks "zoomed".
