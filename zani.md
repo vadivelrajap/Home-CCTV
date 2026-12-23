@@ -76,6 +76,22 @@ Real Pi: `sudo apt install python3-opencv python3-picamera2 python3-flask python
 then `python3 main.py` → http://<pi-ip>:8080 (login admin/changeme — change it!).
 Dev/no-camera: set `camera.device: test` in `config.yaml`.
 
+### Session: human/object tracking
+- Added `cctv/core/tracker.py` — `HumanTracker` (OpenCV HOG people-descriptor,
+  zero new deps) + `CentroidTracker` (persistent integer IDs via nearest-centroid
+  + IoU). Runs every Nth frame on a downscaled image for Pi-friendly speed.
+- Wired into `cctv/orchestrator.py` pipeline: tracks each frame, paints boxes +
+  `#id label conf` onto the SHARED frame so live MJPEG, snapshots and recordings
+  all show overlays; `status()` exposes a `tracking` block.
+- Config: new `tracking:` section in `config.DEFAULTS` + `config.yaml`
+  (enabled/detect_every_n/scale/min_confidence/draw_boxes/max_disappeared/
+  max_distance/label). Default `enabled:false`.
+- Verified: py_compile clean; HOG backend initialises; centroid tracker holds a
+  stable ID across a slowly-moving box (unit test PASS). NOTE: HOG is a coarse
+  classical detector — expect misses/false hits at distance/low light; tune
+  `min_confidence` + `detect_every_n`. For higher accuracy swap in a MobileNet-SSD
+  / Coral TPU later (architecture leaves room).
+
 ## Change log
 
 - Reviewed entire codebase; confirmed all features present and wired.
@@ -344,3 +360,33 @@ Dev/no-camera: set `camera.device: test` in `config.yaml`.
   toward 32 (keep min_area high); if storms persist, raise min_area toward 2.0.
 - ENV GOTCHA: the run_python sandbox can hold a STALE mirror of config.yaml —
   trust `read_file` (authoritative project file) over a sandbox-side load.
+
+- 2026-12-22 13:55 UTC: write config.yaml; write zani.md
+
+- 2026-12-22 14:05 UTC: create_file _wa_notavail.png
+
+- 2026-12-22 14:27 UTC: create_file cctv-project.tar.gz.base64.txt
+
+- 2026-12-22 14:36 UTC: create_file _attached_latest.png
+
+- 2026-12-22 14:41 UTC: create_file _last_question_img.png
+
+- 2026-12-22 14:44 UTC: delete _attached_latest.png; delete _cam_check.png; delete _last_question_img.png; delete _latest_cam.png; delete _shot_view.png; delete _ui_req.png; delete _view_now.png; delete _wa_notavail.png; delete _smoke_config.yaml; delete _smoke_config.yaml.bak; delete _gen_handbook.py; delete cf_tunnel_shot.png; delete cf_wa_screenshot.png; delete nslookup_image.png; delete cctv-project.tar.gz; delete cctv-project.tar.gz.base64.txt; write .gitignore
+
+- 2026-12-23 12:16 UTC: write push-to-github.ps1
+
+- 2026-12-23 12:52 UTC: write README.md
+
+- 2026-12-23 14:43 UTC: write README.md
+
+- 2026-12-23 14:49 UTC: write README.md
+
+- 2026-12-23 14:58 UTC: create_file _shot_view.png
+
+- 2026-12-23 15:34 UTC: create_file _last.png
+
+- 2026-12-23 15:35 UTC: create_file _probe.png; create_file _wb_boosted.png; create_file _salvage_gray.png; create_file _wb_grayworld.png
+
+- 2026-12-23 15:52 UTC: create_file _prev_raw.png; create_file _prev_live.png; write config.yaml; write cctv/core/camera.py
+
+- 2026-12-23 15:57 UTC: write config.yaml

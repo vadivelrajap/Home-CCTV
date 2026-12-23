@@ -24,6 +24,7 @@ from .core.recorder import Recorder
 from .core.scheduler import SchedulerThread
 from .core.storage_manager import StorageManager
 from .core.telegram import TelegramNotifier
+from .core.tracker import HumanTracker
 from .core.whatsapp import WhatsAppNotifier
 
 log = logging.getLogger("cctv.orchestrator")
@@ -52,6 +53,7 @@ class Orchestrator:
         self.events = EventLog(config_mod.PROJECT_ROOT / "storage" / "events.db")
         self.camera = CameraManager(self.cfg)
         self.detector = MotionDetector(self.cfg)
+        self.tracker = HumanTracker(self.cfg)
         self.recorder = Recorder(self.cfg)
         self.controller = Controller(initial_mode=(
             Mode.ARMED if self.cfg.motion.enabled else Mode.DISARMED))
@@ -148,6 +150,12 @@ class Orchestrator:
             was_active = self.detector.currently_active
             detected, pct, rects = self.detector.process(frame)
             event = self.detector.note_detection(detected, pct, rects, now)
+
+            # Human/object tracking: maintain IDs and paint overlays onto the
+            # shared frame so live view, snapshots and recordings all show them.
+            tracked = self.tracker.process(frame)
+            if tracked and self.tracker.draw_boxes:
+                self.tracker.annotate(frame)
 
             if detected and not was_active:
                 self.recorder.notify_motion_start()
@@ -277,6 +285,7 @@ class Orchestrator:
             "controller": self.controller.status(),
             "motion_active": self.detector.currently_active,
             "motion_enabled": self.detector.enabled,
+            "tracking": self.tracker.status(),
             "recording_continuous": self.recorder.continuous_on,
             "recording_motion": self.recorder.motion_armed,
             "email": self.emailer.status(),

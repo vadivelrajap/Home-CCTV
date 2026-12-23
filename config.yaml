@@ -55,6 +55,16 @@ snapshots:
   interval_minutes: 0    # 0 = off; otherwise take a timed snapshot every N minutes
   timestamp_overlay: true
 
+tracking:
+  enabled: false         # human/object detection + persistent ID tracking
+  detect_every_n: 3      # run the detector every Nth frame (coasts between)
+  scale: 0.5             # detection downscale — smaller = faster on the Pi
+  min_confidence: 0.4    # raise toward 0.6 to cut false-positive person hits
+  draw_boxes: true       # overlay boxes + IDs on live feed / snapshots / recordings
+  max_disappeared: 12    # frames a track may vanish before being dropped
+  max_distance: 90       # px a centroid may jump and still keep its ID
+  label: person
+
 schedules: []
   # Scheduled arming / disarming. Times are local, HH:MM.
   # days: 0=Mon .. 6=Sun (empty list = every day). Windows may wrap past midnight.

@@ -60,6 +60,16 @@ DEFAULTS: Dict[str, Any] = {
         "interval_minutes": 0,
         "timestamp_overlay": True,
     },
+    "tracking": {
+        "enabled": False,           # human/object detection + ID tracking
+        "detect_every_n": 3,        # run detector every Nth frame (coast between)
+        "scale": 0.5,               # detection downscale (smaller = faster on Pi)
+        "min_confidence": 0.4,      # raise to cut false-positive person hits
+        "draw_boxes": True,         # overlay boxes + IDs on live feed/snaps/recordings
+        "max_disappeared": 12,      # frames a track may vanish before dropping
+        "max_distance": 90,         # px a centroid may jump and keep its ID
+        "label": "person",
+    },
     "schedules": [],
     "email": {
         "enabled": False,
