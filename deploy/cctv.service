@@ -1,0 +1,22 @@
+[Unit]
+Description=Raspberry Pi CCTV Service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Placeholders __CCTV_USER__ / __CCTV_DIR__ are filled in by
+# deploy/install-service.sh. To install by hand instead, replace them with
+# your login user and the absolute project path.
+User=__CCTV_USER__
+WorkingDirectory=__CCTV_DIR__
+ExecStart=/usr/bin/python3 __CCTV_DIR__/main.py
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+
+# Give the camera a moment to settle after boot before capturing.
+ExecStartPre=/bin/sleep 3
+
+[Install]
+WantedBy=multi-user.target

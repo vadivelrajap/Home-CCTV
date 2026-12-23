@@ -1,0 +1,136 @@
+# ============================================================
+#  Raspberry Pi CCTV — main configuration
+#  Edit these values, then restart the service (sudo systemctl
+#  restart cctv) or press "Reload config" on the dashboard.
+# ============================================================
+
+camera:
+  device: test
+  width: 640
+  height: 480
+  framerate: 15
+  vflip: false
+  hflip: false
+
+stream:
+  host: 0.0.0.0
+  port: 8080
+  auth_enabled: true
+  username: admin
+  password: changeme     # <-- CHANGE THIS before exposing the stream
+  public_base_url: ""    # optional, e.g. https://cctv.example.com or
+                         # http://cctv.<tailnet>.ts.net:8080 (Tailscale MagicDNS) —
+                         # appended to WhatsApp/Telegram alerts as a "live view" link
+
+recording:
+  enabled: true          # master switch (also toggleable from the dashboard)
+  dir: storage/recordings
+  segment_seconds: 300   # length of continuous-recording segments
+  motion_record: true    # save a clip around every motion event
+  post_motion_seconds: 5 # keep recording this long after motion stops
+  max_clips_per_hour: 20 # safety valve against noisy scenes
+
+motion:
+  enabled: true
+  # --- Tuned from 19 real production events (see Handbook §9) ---------------
+  # Analysis showed two populations: lighting-flicker "storms" (fragmenting
+  # into 100-346 scattered blobs, spurious peak 27-87%) versus genuine
+  # LOCALISED motion (compact, <=100 regions, peak 1-9%). These values bias
+  # the detector toward the localised population and reject the storms.
+  threshold: 40          # ↑ from 25 — less reactive to gradual illumination drift
+  min_area_percent: 1.5  # ↑ from 0.8 — discards the tiny scattered flicker blobs
+  cooldown_seconds: 45   # ↑ from 30 — merges rapid re-triggers during one intrusion
+  warmup_frames: 40      # ↑ from 30 — longer calibration so auto-exposure settles
+  ignore_rects: []       # areas to ignore, e.g. [{x: 0, y: 400, w: 640, h: 80}]
+  # If you MISS real movement now, lower threshold toward 32 first (keep
+  # min_area high). If storms persist, RAISE min_area_percent toward 2.0.
+
+snapshots:
+  dir: storage/snapshots
+  interval_minutes: 0    # 0 = off; otherwise take a timed snapshot every N minutes
+  timestamp_overlay: true
+
+schedules: []
+  # Scheduled arming / disarming. Times are local, HH:MM.
+  # days: 0=Mon .. 6=Sun (empty list = every day). Windows may wrap past midnight.
+  #
+  # Example — arm overnight and during office hours:
+  # - id: night-watch
+  #   days: []                    # every day
+  #   start: "22:00"
+  #   end: "06:00"
+  #   actions:
+  #     mode: armed               # armed = motion detection + recording active
+  # - id: weekend-record
+  #   days: [5, 6]
+  #   start: "09:00"
+  #   end: "18:00"
+  #   actions:
+  #     record_continuous: true   # force continuous recording in this window
+
+email:
+  enabled: false
+  smtp_server: smtp.gmail.com
+  smtp_port: 587
+  use_tls: true
+  username: ""             # SMTP login (for Gmail: your full address, e.g. you@gmail.com)
+  # ---- GMAIL USERS -------------------------------------------------------
+  # Do NOT put your normal Gmail password below. Google blocks it.
+  # Create a special 16-character "App Password" instead:
+  #   1) Turn ON 2-Step Verification:  https://myaccount.google.com/security
+  #   2) Generate an App Password:     https://myaccount.google.com/apppasswords
+  #   3) Paste the 16-letter code here (spaces optional).
+  # Full step-by-step guide: see README.md -> "Email not sending?"
+  # ------------------------------------------------------------------------
+  password: ""             # <- the 16-char App Password goes here
+  sender: ""               # From: address (defaults to username)
+  recipients: []           # ["you@example.com"]
+  attach_snapshot: true    # attach the captured frame to alert mails
+  attach_clip: false       # also attach the motion clip (only if small enough)
+  min_interval_minutes: 15 # rate limit: at most one alert mail per period
+  daily_summary_time: ""   # e.g. "07:30" sends yesterday's activity digest ("" = off)
+
+# ----- WHATSAPP ALERTS (easier than email!) -----------------------------
+# Free CallMeBot gateway — no Meta business account, no extra packages.
+# Setup (~2 min):
+#   1) Save this contact in your phone:  +34 644 51 95 23
+#   2) In WhatsApp send it exactly:      I allow callmebot to send me messages
+#   3) You'll get an instant reply containing your personal APIKEY (digits).
+#   4) Fill phone_number + apikey below, set enabled: true, Reload config.
+# NOTE: free tier sends TEXT only (no photo). The alert includes a link to
+# the live feed instead (set stream.public_base_url if you use a tunnel).
+whatsapp:
+  enabled: false
+  phone_number: ""         # international format, digits only, e.g. 14155552671
+  apikey: ""               # the digits CallMeBot replied with
+  min_interval_minutes: 15 # rate limit: at most one WhatsApp alert per period
+
+# ----- TELEGRAM ALERTS (most reliable + sends the PHOTO) ------------------
+# Official Telegram Bot API — instant delivery, and UNLIKE WhatsApp it can
+# attach the actual motion snapshot image to the alert.
+# Setup (~2 min):
+#   1) In Telegram, chat with  @BotFather  and send:  /newbot
+#   2) Follow the prompts -> you receive a BOT TOKEN (looks like
+#      110201543:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw).
+#   3) Open your new bot and press Start (so it can message you).
+#   4) Get your CHAT ID: visit
+#        https://api.telegram.org/bot<TOKEN>/getUpdates
+#      and read the number in  "chat":{"id": 123456789  (or ask @userinfobot).
+#   5) Fill bot_token + chat_id below, set enabled: true, Reload config.
+telegram:
+  enabled: false
+  bot_token: ""            # from @BotFather
+  chat_id: ""             # your numeric chat id
+  send_photo: true         # attach the motion snapshot image to the alert
+  min_interval_minutes: 15 # rate limit: at most one Telegram alert per period
+
+storage:
+  max_gb: 8                # rolling space budget for recordings + snapshots
+  retain_days: 14          # delete media older than this
+  cleanup_interval_minutes: 30
+
+logging:
+  level: INFO              # DEBUG | INFO | WARNING | ERROR
+  file: logs/cctv.log
+  max_mb: 5
+  backups: 3

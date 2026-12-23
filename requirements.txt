@@ -1,0 +1,6 @@
+flask>=3.0,<4.0
+PyYAML>=6.0
+opencv-python-headless>=4.8 ; platform_machine != 'aarch64'
+# On Raspberry Pi OS install instead:
+#   sudo apt install python3-opencv python3-picamera2
+# (apt builds integrate correctly with libcamera; pip wheels often don't.)

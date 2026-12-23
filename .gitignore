@@ -1,0 +1,26 @@
+__pycache__/
+*.pyc
+.env
+venv/
+.venv/
+
+# runtime artefacts
+storage/*
+!storage/.gitkeep
+!storage/recordings/
+!storage/snapshots/
+storage/recordings/*
+!storage/recordings/.gitkeep
+storage/snapshots/*
+!storage/snapshots/.gitkeep
+logs/*
+!logs/.gitkeep
+
+# packaged archives (regenerable)
+*.tar.gz
+*.tar.gz.base64.txt
+
+# local test/diagnostic captures
+/tmp/
+*.h264
+*.dng
