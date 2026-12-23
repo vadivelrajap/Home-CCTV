@@ -6,8 +6,12 @@
 
 camera:
   device: test
-  width: 640
-  height: 480
+  # Native sensor resolution (IMX219 full FOV = 1640x1232, 4:3).
+  # Using a smaller window (e.g. 640x480) makes libcamera CROP into the
+  # sensor instead of scaling the full frame -> the live view looks "zoomed".
+  # Keep the native size for the widest field of view.
+  width: 1640
+  height: 1232
   framerate: 15
   vflip: false
   hflip: false

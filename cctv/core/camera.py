@@ -66,26 +66,18 @@ class PiCamSource(FrameSource):
 
     Colour-format note
     ------------------
-    Earlier revisions guessed a single pixel format (RGB888 / YUV420 /
-    XBGR8888) and hard-converted it. Field feedback showed NONE of those
-    guesses held universally: depending on the libcamera/picamera2 release
-    and the sensor driver, ``capture_array()`` hands back buffers whose true
-    channel/layout differs from the requested label — yielding the classic
-    magenta/pink cast (chrominance scrambled while luminance stays sharp).
+    The raw-diagnostic tool (tools/raw_capture.py) produces NATURAL colour by
+    letting libcamera's ISP emit a correctly-ordered buffer and converting it
+    with a SINGLE deterministic OpenCV code — no guessing. Earlier app versions
+    instead requested RGB888 and ran a statistical "warmth" heuristic to guess
+    whether the buffer needed an RGB->BGR swap; that heuristic was unreliable
+    across libcamera releases and produced the magenta cast seen in the field.
 
-    Robust strategy: request the widely-supported packed ``RGB888`` stream,
-    then AUTO-DETECT the real channel order from the pixels themselves. A
-    neutral-gray test patch is statistically impossible outdoors/indoors, so
-    we compare the spread of R vs B energy across the frame: whichever
-    assignment minimises the |R−B| imbalance against typical scene statistics
-    wins. Concretely we evaluate both interpretations (buffer-as-RGB and
-    buffer-as-BGR) and pick the one whose channel histogram separation is
-    larger — real scenes have asymmetric colour distributions, whereas the
-    WRONG interpretation compresses/swaps them measurably.
-
-    The detection runs once on the first frame and is cached, adding zero
-    per-frame overhead afterwards. Falls back to the historical RGB→BGR swap
-    if heuristics are inconclusive.
+    Deterministic strategy (mirrors the working raw path): request the packed
+    ``RGB888`` stream and ALWAYS convert with ``cv2.COLOR_RGB2BGR``. picamera2's
+    ``capture_array()`` honours the requested RGB888 layout for the main stream,
+    so a fixed RGB->BGR conversion is correct every time. No heuristics, no
+    per-buffer ambiguity.
     """
 
     def __init__(self, width: int, height: int, fps: int, vflip: bool, hflip: bool):
@@ -101,47 +93,15 @@ class PiCamSource(FrameSource):
         self.picam2.configure(config)
         self._transform_needed = vflip or hflip
         self._vflip, self._hflip = vflip, hflip
-        # None = not yet determined; True = buffer is really BGR (swap needed);
-        # False = buffer is already BGR (use as-is).
-        self._needs_swap: Optional[bool] = None
 
     def start(self) -> None:
         self.picam2.start()
-        log.info("Pi camera started")
-
-    def _decide_channel_order(self, buf: np.ndarray) -> bool:
-        """Return True if `buf` must be RGB->BGR swapped to reach BGR.
-
-        Heuristic: compute the mean absolute difference between the first and
-        third channels under BOTH hypotheses and choose the arrangement giving
-        the MORE plausible (typically warmer, R>=B biased) scene. Indoor/outdoor
-        imagery overwhelmingly exhibits warm dominance; a swapped buffer flips
-        that bias cold. We therefore score warmth = mean(ch0) - mean(ch2) and
-        pick the orientation with positive warmth.
-        """
-        ch0 = float(buf[..., 0].mean())
-        ch2 = float(buf[..., 2].mean())
-        warmth_as_is = ch0 - ch2          # assumes buf already B,G,R
-        # If interpreting as R,G,B, warmth would be reversed:
-        warmth_swapped = ch2 - ch0
-        # Choose orientation with greater warmth (positive R-B bias).
-        # If buf-as-is is warmer, it's ALREADY BGR -> no swap.
-        # Else it's stored RGB -> swap.
-        return not (warmth_as_is >= warmth_swapped)
+        log.info("Pi camera started (%dx%d)", *self.picam2.stream_configuration("main")["size"])
 
     def read(self) -> Optional[np.ndarray]:
         buf = self.picam2.capture_array("main")
-        if self._needs_swap is None:
-            try:
-                self._needs_swap = self._decide_channel_order(buf)
-                log.info("Pi camera channel-order autodetect: swap=%s "
-                         "(means ch0=%.1f ch2=%.1f)",
-                         self._needs_swap,
-                         float(buf[..., 0].mean()), float(buf[..., 2].mean()))
-            except Exception:  # noqa: BLE001 - heuristic safety net
-                self._needs_swap = True  # historic behaviour
-        frame = (cv2.cvtColor(buf, cv2.COLOR_RGB2BGR)
-                 if self._needs_swap else buf)
+        # RGB888 main stream -> deterministic RGB->BGR for the OpenCV pipeline.
+        frame = cv2.cvtColor(buf, cv2.COLOR_RGB2BGR)
         if self._transform_needed:
             flip = (-1 if self._vflip and self._hflip
                     else 0 if self._vflip else 1)

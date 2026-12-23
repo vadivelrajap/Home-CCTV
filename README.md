@@ -32,6 +32,46 @@ housekeeping — all controlled from a clean web dashboard.
    ```
 3. Verify: `libcamera-hello --timeout 3000`
 
+## Getting the code onto the Pi (from GitHub)
+
+The project lives at `https://github.com/vadivelrajap/Home-CCTV.git`.
+Clone it straight onto the Pi:
+
+```bash
+sudo apt update
+sudo apt install -y git
+git clone https://github.com/vadivelrajap/Home-CCTV.git ~/CCTV
+cd ~/CCTV
+```
+
+Later, to pull the newest code after any update:
+
+```bash
+cd ~/CCTV
+git pull
+sudo systemctl restart cctv   # if the service is installed
+```
+
+> First-time git user? Set your identity once:
+> `git config --global user.name "Your Name"` and
+> `git config --global user.email "you@example.com"`.
+> Cloning a **public** repo needs no login; a **private** repo will prompt
+> for your GitHub username + a Personal Access Token (as the password).
+
+**Seeing `fatal: Unable to read current working directory`?** Your shell is
+standing in a folder that was deleted/replaced underneath it (often after a
+`tar` extract or `rm`). Reset to a valid directory first, then clone:
+
+```bash
+cd ~                 # step out of the broken directory
+rm -rf ~/CCTV        # remove the stale folder
+git clone https://github.com/vadivelrajap/Home-CCTV.git ~/CCTV
+cd ~/CCTV
+```
+
+If it persists, open a **fresh terminal**/SSH session and retry — a new shell
+starts in a clean `$HOME` with no stale state.
+
 ## Software installation (on the Pi)
 
 ```bash
@@ -186,6 +226,40 @@ Other common fixes:
 - Fill `email.recipients` and set `email.enabled: true`, then **Reload config**.
 - Port `465` uses implicit SSL automatically; `587` uses STARTTLS.
 - Watch the result box / `logs/cctv.log` for the precise error.
+
+## Getting the code onto the Pi (from GitHub)
+
+Clone the repository, then install dependencies and run:
+
+```bash
+sudo apt update
+sudo apt install -y git
+git clone https://github.com/vadivelrajap/Home-CCTV.git ~/CCTV
+cd ~/CCTV
+sudo apt install -y python3-opencv python3-picamera2 python3-flask python3-yaml
+python3 main.py
+```
+
+Later, pull updates with `cd ~/CCTV && git pull` and restart the app/service.
+
+Notes:
+
+- **Public repo** → no login needed. **Private repo** → GitHub no longer accepts
+  your account *password* for git over HTTPS. Enter your GitHub **username**, and
+  for the password paste a **Personal Access Token** (github.com → Settings →
+  Developer settings → Personal access tokens → Tokens (classic) → Generate,
+  tick the `repo` scope). Using your normal password fails with
+  `Invalid username or token. Password authentication is not supported`.
+- If you see `fatal: Unable to read current working directory`, your shell is
+  sitting in a folder that was deleted. Recover with:
+
+  ```bash
+  cd ~
+  rm -rf ~/CCTV
+  git clone https://github.com/vadivelrajap/Home-CCTV.git ~/CCTV
+  ```
+
+  (or just close the terminal and open a fresh SSH session, then clone).
 
 ## Start automatically on boot (autostart)
 
