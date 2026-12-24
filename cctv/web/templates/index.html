@@ -70,6 +70,21 @@
       </div>
 
       <div class="card">
+        <h3>Human tracking 🚶</h3>
+        <label class="switch-line">
+          <span class="switch"><input type="checkbox" id="sw-tracking" onchange="toggleTracking(this.checked)"><span class="slider"></span></span>
+          <span class="lbl">Detection &amp; ID tracking</span>
+        </label>
+        <dl class="stat-mini">
+          <dt>Tracks</dt><dd id="tk-count">0</dd>
+          <dt>Person</dt><dd id="tk-present">–</dd>
+          <dt>Backend</dt><dd id="tk-backend" class="dd-dim">–</dd>
+        </dl>
+        <p class="hint">Boxes + IDs drawn on the live feed. Coarse HOG detector —
+        tune <code>tracking.*</code> in config for accuracy.</p>
+      </div>
+
+      <div class="card">
         <h3>Arming mode</h3>
         <div class="seg" id="mode-seg">
           <button class="seg-btn" data-mode="armed" onclick="setMode('armed', this)">🛡 Armed</button>

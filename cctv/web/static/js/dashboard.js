@@ -89,6 +89,19 @@ async function refreshStatus() {
     syncToggle("sw-cont", s.recording_continuous);
     syncToggle("sw-mot", s.recording_motion);
 
+    // ----- live: human tracking -----
+    if (s.tracking) {
+      const tk = s.tracking;
+      syncToggle("sw-tracking", tk.enabled);
+      setText("tk-count", tk.tracks ?? 0);
+      const presEl = document.getElementById("tk-present");
+      if (presEl) {
+        presEl.textContent = !tk.enabled ? "off" : (tk.person_present ? "YES ●" : "no");
+        presEl.className = !tk.enabled ? "dd-dim" : (tk.person_present ? "dd-warn" : "dd-good");
+      }
+      setText("tk-backend", tk.backend || (tk.enabled ? "init…" : "off"));
+    }
+
     document.querySelectorAll("#mode-seg .seg-btn").forEach(b =>
       b.classList.toggle("selected", b.dataset.mode === ctl.manual_mode));
 
@@ -185,6 +198,14 @@ async function setMode(mode, btn) {
 async function toggleRecording(kind, on) {
   try { await post(`/api/recording/${kind}/${on ? "on" : "off"}`); toast(`${kind} recording ${on ? "enabled" : "disabled"}`); }
   catch (e) { toast(e.message, { err: true }); refreshStatus(); }
+}
+
+async function toggleTracking(on) {
+  try {
+    const d = await post(`/api/tracking/${on ? "on" : "off"}`);
+    toast(`Human tracking ${on ? "enabled" : "disabled"}`);
+    refreshStatus();
+  } catch (e) { toast(e.message, { err: true }); refreshStatus(); }
 }
 
 async function sendTestEmail(btn) {

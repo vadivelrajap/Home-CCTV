@@ -118,6 +118,8 @@ dt{color:var(--muted);font-size:13.5px}
 dd{text-align:right;font-weight:650;font-size:13.5px;font-variant-numeric:tabular-nums}
 .dd-good{color:var(--good)} .dd-bad{color:var(--bad)} .dd-warn{color:var(--warn)} .dd-dim{color:var(--muted)}
 
+.stat-mini{margin-top:10px;padding-top:10px;border-top:1px dashed var(--stroke-soft)}
+
 .pill{display:inline-block;padding:3px 11px;border-radius:999px;font-size:11.5px;font-weight:750;letter-spacing:.03em}
 .pill-armed{background:rgba(52,211,153,.16);color:var(--good);border:1px solid rgba(52,211,153,.35)}
 .pill-disarmed{background:rgba(148,163,184,.14);color:var(--muted);border:1px solid rgba(148,163,184,.3)}

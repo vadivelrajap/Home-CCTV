@@ -92,6 +92,22 @@ Dev/no-camera: set `camera.device: test` in `config.yaml`.
   `min_confidence` + `detect_every_n`. For higher accuracy swap in a MobileNet-SSD
   / Coral TPU later (architecture leaves room).
 
+### Session: Tracking toggle + live count (verification)
+- Audited the "Tracking toggle + live track count" request: the FULL feature was
+  already present and correctly wired — no new code needed.
+  - Backend: `POST /api/tracking/<on|off>` in `cctv/web/routes.py` flips
+    `orchestrator.tracker.enabled` live and returns `tracker.status()`; 400 on bad action.
+  - Frontend: `index.html` "Human tracking 🚶" card (switch `#sw-tracking` +
+    stats `#tk-count/#tk-present/#tk-backend`) and `dashboard.js` `toggleTracking()`
+    + the `s.tracking` block in `refreshStatus()` (polls every 3s).
+- Verified end-to-end by booting the real app (temporarily on :8099 due to a
+  lingering process holding :8080; restored to 8080 after): `/api/status` exposes
+  `tracking{enabled,person_present,tracks,backend,detect_every_n,last_detect_ms}`;
+  toggle on→True, off→False, bad action→400. py_compile + node --check clean.
+- LESSON: before adding code, READ the existing files — the feature may already
+  exist. Also: a prior orphaned `run_web` process can squat on :8080 and mask
+  verification (kill it / use a spare port, then restore).
+
 ## Change log
 
 - Reviewed entire codebase; confirmed all features present and wired.
@@ -390,3 +406,5 @@ Dev/no-camera: set `camera.device: test` in `config.yaml`.
 - 2026-12-23 15:52 UTC: create_file _prev_raw.png; create_file _prev_live.png; write config.yaml; write cctv/core/camera.py
 
 - 2026-12-23 15:57 UTC: write config.yaml
+
+- 2026-12-23 16:07 UTC: write cctv/core/tracker.py; write cctv/config.py; write cctv/orchestrator.py; write cctv/orchestrator.py; write cctv/orchestrator.py; write cctv/orchestrator.py; write config.yaml; write zani.md

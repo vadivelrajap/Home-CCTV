@@ -202,6 +202,15 @@ def api_telegram_getupdates():
     return jsonify(success=False, message=str(payload)), 400
 
 
+@bp.route("/api/tracking/<action>", methods=["POST"])
+@require_auth
+def api_tracking(action: str):
+    if action not in ("on", "off"):
+        return jsonify(error="action must be on|off"), 400
+    _orchestrator.tracker.enabled = (action == "on")
+    return jsonify(tracking=_orchestrator.tracker.status())
+
+
 @bp.route("/api/reload", methods=["POST"])
 @require_auth
 def api_reload():
