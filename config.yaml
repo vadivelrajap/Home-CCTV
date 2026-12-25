@@ -56,7 +56,7 @@ snapshots:
   timestamp_overlay: true
 
 tracking:
-  enabled: false         # human/object detection + persistent ID tracking
+  enabled: true         # human/object detection + persistent ID tracking
   detect_every_n: 3      # run the detector every Nth frame (coasts between)
   scale: 0.5             # detection downscale — smaller = faster on the Pi
   min_confidence: 0.4    # raise toward 0.6 to cut false-positive person hits
